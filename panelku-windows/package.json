@@ -1,0 +1,61 @@
+{
+  "name": "panelku",
+  "version": "1.0.0",
+  "description": "Penerjemah komik",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "exe": "node build.mjs && electron-builder --win portable --x64"
+  },
+  "author": "Tama",
+  "license": "ISC",
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@electron/packager": "^20.3.1",
+    "@fontsource/anton": "^6.0.1",
+    "@fontsource/bangers": "^6.0.1",
+    "@fontsource/comic-neue": "^6.0.0",
+    "@fontsource/comic-relief": "^6.0.1",
+    "@fontsource/creepster": "^6.0.0",
+    "@fontsource/gochi-hand": "^6.0.0",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/kalam": "^6.0.0",
+    "@fontsource/luckiest-guy": "^6.0.0",
+    "@fontsource/mali": "^6.0.1",
+    "@fontsource/patrick-hand": "^6.0.1",
+    "@fontsource/permanent-marker": "^6.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "resedit": "^3.1.1"
+  },
+  "productName": "Panelku",
+  "build": {
+    "appId": "id.panelku.app",
+    "productName": "Panelku",
+    "files": [
+      "app/**",
+      "dist/**",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "electronLanguages": [
+      "en-US",
+      "id"
+    ],
+    "compression": "normal",
+    "win": {
+      "icon": "build/icon.ico",
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "Panelku.exe",
+      "unpackDirName": true
+    }
+  }
+}

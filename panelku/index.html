@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Panelku</title>
+<meta name="claude:search" content="Aplikasi penerjemah komik, manga, manhwa dan webtoon. Impor halaman, Claude membaca teks di balon, menghapusnya, lalu menulis terjemahan dengan huruf komik yang bisa disunting. Tampilan editor gelap dua panel, asli dan hasil, dengan lapisan, kuas penambal dan ekspor. Comic translator, scanlation, typesetting editor.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&family=Comic+Relief:wght@400;700&family=Creepster&family=Gochi+Hand&family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&family=Luckiest+Guy&family=Mali:ital,wght@0,400;0,700;1,400;1,700&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <strong id="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--red)" d="M4 2h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7l-6 5v-5H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path fill="#fff" d="M8 5h5a3.5 3.5 0 0 1 0 7h-2.500v2.500H8zm2.500 2.200v2.600H13a1.300 1.300 0 0 0 0-2.600z"/></svg><span>Panelku</span></strong>
+  <button data-act="import" data-i="import" title="Impor gambar, ZIP atau CBZ"></button>
+  <i></i>
+  <div id="tools" role="group" aria-label="Alat">
+    <button data-tool="select" data-i="cursor" title="Pilih dan geser (V)"></button>
+    <button data-tool="box" data-i="box" title="Buat kotak teks (B)"></button>
+    <button data-tool="pen" data-i="pen" title="Balon bentuk bebas: klik titik demi titik, klik titik awal untuk menutup (P)"></button>
+    <button data-tool="heal" data-i="heal" title="Kuas penambal: hapus coretan atau teks (J)"></button>
+    <button data-tool="stamp" data-i="stamp" title="Stempel salin: Alt+klik sumber, lalu sapukan (S)"></button>
+    <button data-tool="brush" data-i="brush" title="Kuas warna (K)"></button>
+    <button data-tool="restore" data-i="eraser" title="Kembalikan gambar asli (E)"></button>
+  </div>
+  <i></i>
+  <button data-act="detect" data-i="scan" title="Deteksi teks saja"></button>
+  <button data-act="translate" data-i="lang" title="Terjemahkan balon yang sudah terdeteksi"></button>
+  <button data-act="auto" class="primary" title="Deteksi, hapus teks, dan terjemahkan"><span data-i="spark"></span><b>Terjemahkan otomatis</b></button>
+  <button data-act="all" id="all" aria-pressed="false" title="Terapkan deteksi dan terjemahan ke semua halaman">Semua halaman</button>
+  <span class="grow"></span>
+  <button data-act="undo" data-i="undo" title="Urungkan (Ctrl+Z)"></button>
+  <button data-act="redo" data-i="redo" title="Ulangi (Ctrl+Y)"></button>
+  <button data-act="view" data-i="split" title="Ganti tampilan: dua panel, hasil, asli"></button>
+  <button data-act="prev" data-i="left" title="Halaman sebelumnya (PageUp)"></button>
+  <span id="pageno">0/0</span>
+  <button data-act="next" data-i="right" title="Halaman berikutnya (PageDown)"></button>
+  <i></i>
+  <button data-act="save" data-i="save" title="Simpan proyek ke berkas (Ctrl+S)"></button>
+  <button data-act="export" data-i="export" title="Ekspor hasil"></button>
+  <button data-act="settings" data-i="gear" title="Pengaturan terjemahan"></button>
+  <claude-share></claude-share>
+</header>
+
+<main>
+  <nav id="pages" aria-label="Halaman">
+    <h2>Halaman <span id="pagecount"></span><button data-act="import" data-i="plus" title="Tambah halaman"></button></h2>
+    <ol id="pagelist"></ol>
+  </nav>
+  <section id="stage">
+    <div class="pane" id="paneA"><h2>Asli</h2><canvas id="cvA"></canvas></div>
+    <div class="pane" id="paneB"><h2>Hasil</h2><canvas id="cvB"></canvas></div>
+    <div id="empty" hidden>
+      <h1>Mulai dengan satu halaman komik</h1>
+      <p>Seret gambar ke sini, tempel dengan Ctrl+V, atau pilih berkas JPG, PNG, WebP, ZIP dan CBZ.</p>
+      <button data-act="import" class="primary">Pilih berkas</button>
+      <button data-act="demo">Buka halaman contoh</button>
+    </div>
+    <div id="busy" hidden><p id="busytext"></p><progress id="busybar"></progress><button data-act="cancel" class="primary">Batal</button></div>
+    <div id="toast" role="status" hidden></div>
+  </section>
+  <aside id="side">
+    <div id="tabs" role="tablist">
+      <button role="tab" data-tab="props">Properti</button><button role="tab" data-tab="layers">Lapisan</button><button role="tab" data-tab="paint">Tambal</button><button role="tab" data-tab="image">Gambar</button>
+    </div>
+    <div id="props" class="tab">
+      <fieldset id="fs">
+      <details open><summary>Terjemahan</summary>
+        <label for="src">Teks asli</label><textarea id="src" rows="3" placeholder="Teks yang terbaca muncul di sini"></textarea>
+        <label for="tr">Terjemahan</label><textarea id="tr" rows="3" placeholder="Pilih balon untuk menyunting"></textarea>
+        <div class="row"><button data-act="read" class="wide">Baca ulang kotak ini</button><button data-act="retr" class="wide">Terjemahkan ini</button></div>
+      </details>
+      <details open><summary>Tipografi</summary>
+        <div class="row"><select id="font" aria-label="Jenis huruf"></select><button data-act="font" title="Muat huruf sendiri (TTF, OTF, WOFF)" data-i="plus"></button></div>
+        <div class="row"><label class="num" title="Ukuran huruf, 0 untuk otomatis"><span data-i="size"></span><input type="number" data-k="size" min="0" max="600" step="1"></label><button data-act="autosize" id="autosize">Otomatis</button>
+          <span class="seg" id="presets" role="group" aria-label="Preset gaya"></span></div>
+        <div class="row"><span class="seg"><button data-flip="bold" title="Tebal"><b>B</b></button><button data-flip="italic" title="Miring"><em>I</em></button></span>
+          <span class="seg"><button data-set="case:upper" title="Huruf besar semua">AA</button><button data-set="case:none" title="Apa adanya">Aa</button><button data-set="case:lower" title="Huruf kecil semua">aa</button></span>
+          <span class="seg"><button data-set="align:left" data-i="al" title="Rata kiri"></button><button data-set="align:center" data-i="ac" title="Rata tengah"></button><button data-set="align:right" data-i="ar" title="Rata kanan"></button></span></div>
+        <div class="two">
+          <label class="num" title="Jarak baris"><span data-i="lh"></span><input type="number" data-k="lh" min="0.5" max="3" step="0.05"></label>
+          <label class="num" title="Jarak huruf"><span>AV</span><input type="number" data-k="ls" min="-20" max="60" step="0.5"></label>
+          <label class="num" title="Lebar huruf"><span data-i="wide"></span><input type="number" data-k="sx" min="0.4" max="3" step="0.05"></label>
+          <label class="num" title="Putaran (derajat)"><span data-i="rot"></span><input type="number" data-k="rot" min="-360" max="360" step="1"></label>
+          <label class="num" title="Lebar teks, 0 untuk selebar kotak"><span data-i="tw"></span><input type="number" data-k="textW" min="0" max="5000" step="2"></label>
+          <span class="seg" title="Geser teks"><button data-nudge="-2,0" data-i="left" title="Geser kiri"></button><button data-nudge="2,0" data-i="right" title="Geser kanan"></button><button data-nudge="0,-2" data-i="up" title="Geser atas"></button><button data-nudge="0,2" data-i="down" title="Geser bawah"></button><button data-nudge="0" data-i="undo" title="Kembalikan posisi teks"></button></span>
+        </div>
+        <div class="row"><span class="lab">Teks</span><input type="color" data-k="color" title="Warna teks"><button data-pick="color" data-i="drop" title="Ambil warna dari gambar"></button>
+          <span class="lab end">Garis tepi</span><input type="color" data-k="stroke" title="Warna garis tepi"><button data-pick="stroke" data-i="drop" title="Ambil warna dari gambar"></button><input type="number" class="mini" data-k="strokeW" min="0" max="60" step="0.5" title="Tebal garis tepi"></div>
+        <div class="row"><span class="lab">Bayangan</span><input type="color" data-k="shadow" title="Warna bayangan"><span class="lab end">X</span><input type="number" class="mini" data-k="shx" step="1" title="Geser X"><span class="lab">Y</span><input type="number" class="mini" data-k="shy" step="1" title="Geser Y"><span class="lab">Buram</span><input type="number" class="mini" data-k="shb" min="0" step="1" title="Buram bayangan"></div>
+        <div class="row"><button data-act="styleall" class="wide">Pakai gaya ini di semua balon</button><button data-act="stylepreset" class="wide">Simpan ke preset</button></div>
+      </details>
+      <details open><summary>Balon dan penghapusan teks</summary>
+        <div class="row"><span class="seg fill"><button data-set="erase:smart" title="Hapus hurufnya saja, gambar tetap">Cerdas</button><button data-set="erase:full" title="Tambal seluruh area dari warna sekitarnya">Tambal</button><button data-set="erase:solid" title="Isi area dengan satu warna">Warna</button><button data-set="erase:none" title="Jangan hapus apa pun">Biarkan</button></span></div>
+        <div class="row"><span class="seg fill"><button data-set="shape:rect" data-i="rect" title="Kotak"></button><button data-set="shape:ellipse" data-i="ellipse" title="Elips"></button><button data-set="shape:cloud" data-i="cloud" title="Awan pikiran"></button><button data-set="shape:burst" data-i="burst" title="Teriakan"></button><button data-set="shape:poly" data-i="pen" title="Bentuk bebas (gambar dengan alat pena)"></button></span></div>
+        <div class="two">
+          <label class="num" title="Kelengkungan sudut (%)"><span data-i="round"></span><input type="number" data-k="radius" min="0" max="100" step="5"></label>
+          <label class="num" title="Haluskan tepi"><span data-i="feather"></span><input type="number" data-k="feather" min="0" max="100" step="1"></label>
+        </div>
+        <div class="row"><span class="lab">Isi</span><input type="color" data-k="fill" title="Warna isi"><button data-pick="fill" data-i="drop" title="Ambil warna dari gambar"></button><span class="lab end">Garis</span><input type="color" data-k="outline" title="Warna garis balon"><button data-pick="outline" data-i="drop" title="Ambil warna dari gambar"></button><input type="number" class="mini" data-k="outlineW" min="0" max="60" step="0.5" title="Tebal garis balon"></div>
+      </details>
+      </fieldset>
+    </div>
+    <div id="layers" class="tab" hidden><ul id="layerlist"></ul></div>
+    <div id="paint" class="tab" hidden>
+      <p>Pilih alat, lalu sapukan pada panel Hasil.</p>
+      <div class="stack">
+        <button data-tool="heal"><span data-i="heal"></span>Penambal<small>Menutup coretan dengan warna sekitarnya. Cocok untuk latar polos dan gradasi.</small></button>
+        <button data-tool="stamp"><span data-i="stamp"></span>Stempel salin<small>Alt+klik titik sumber, lalu sapukan. Cocok untuk screentone dan tekstur.</small></button>
+        <button data-tool="brush"><span data-i="brush"></span>Kuas warna<small>Melukis dengan satu warna.</small></button>
+        <button data-tool="restore"><span data-i="eraser"></span>Kembalikan<small>Menghapus tambalan dan memunculkan gambar sebelumnya.</small></button>
+      </div>
+      <label for="bsize">Ukuran kuas <output id="bsizeo"></output></label><input type="range" id="bsize" min="2" max="300" value="36">
+      <div class="row"><span class="lab">Warna kuas</span><input type="color" id="bcolor" value="#ffffff" title="Warna kuas"><button data-pick="brush" data-i="drop" title="Ambil warna dari gambar"></button></div>
+      <button data-act="clearpaint" class="wide">Hapus semua tambalan halaman ini</button>
+    </div>
+    <div id="image" class="tab" hidden>
+      <dl id="imginfo"></dl>
+      <label for="pname">Nama halaman</label><input id="pname" type="text" autocomplete="off">
+      <div class="row"><button data-act="up" class="wide">Naikkan urutan</button><button data-act="downp" class="wide">Turunkan urutan</button></div>
+      <button data-act="clearbubbles" class="wide">Hapus semua balon</button>
+      <button data-act="delpage" class="wide danger">Hapus halaman ini</button>
+      <button data-act="newproj" class="wide danger">Kosongkan proyek</button>
+    </div>
+  </aside>
+</main>
+
+<footer id="status">
+  <span id="sid">ID: -</span><span id="msg">Siap</span><span class="grow"></span>
+  <button data-act="zout" data-i="minus" title="Perkecil (-)"></button><button data-act="z100" id="zoom" title="Lihat 100%">100%</button><button data-act="zin" data-i="plus" title="Perbesar (+)"></button><button data-act="fit" data-i="fit" title="Paskan ke layar (0)"></button>
+  <span id="count"></span>
+</footer>
+
+<dialog id="dlgSettings"><form method="dialog">
+  <h2>Pengaturan terjemahan</h2>
+  <div class="two"><div><label for="sSource">Bahasa asli</label><select id="sSource"></select></div><div><label for="sTarget">Terjemahkan ke</label><select id="sTarget"></select></div></div>
+  <label class="check"><input type="checkbox" id="sRtl"> Manga: baca dari kanan ke kiri</label>
+  <label for="sNotes">Gaya dan catatan untuk penerjemah</label><textarea id="sNotes" rows="3" placeholder="Contoh: bahasa santai pakai aku dan kamu, pertahankan -san dan -kun"></textarea>
+  <label for="sGloss">Glosarium, satu istilah per baris</label><textarea id="sGloss" rows="4" placeholder="Doctor = Dokter&#10;Nakama = Kawan"></textarea>
+  <section id="nativeAI" hidden>
+    <div class="two"><div><label for="aiProvider">Layanan AI</label><select id="aiProvider"></select></div><div><label for="aiModel">Model</label><select id="aiModel"></select></div></div>
+    <label for="aiKey">Kunci API</label><input type="password" id="aiKey" autocomplete="off" spellcheck="false">
+    <div class="row"><button type="button" id="aiGet" class="wide">Dapatkan kunci</button><button type="button" id="aiDrop" class="wide danger">Hapus kunci</button><button type="button" id="aiSave" class="wide">Simpan dan uji</button></div>
+    <p id="aiResult" role="status"></p>
+    <p>Kunci disimpan terenkripsi di komputer ini. Gambar halaman dikirim ke layanan yang kamu pilih, dan biayanya mengikuti akunmu di sana.</p>
+  </section>
+  <p id="aiState"></p>
+  <button class="primary" value="ok">Selesai</button>
+</form></dialog>
+<dialog id="dlgExport"><form method="dialog">
+  <h2>Ekspor hasil</h2>
+  <div class="two"><div><label for="xScope">Halaman</label><select id="xScope"><option value="one">Halaman ini</option><option value="all">Semua halaman (ZIP)</option></select></div>
+  <div><label for="xFmt">Format</label><select id="xFmt"><option value="png">PNG, kualitas penuh</option><option value="jpg">JPG, berkas kecil</option><option value="webp">WebP</option></select></div></div>
+  <div class="row"><button value="cancel" class="wide">Batal</button><button class="primary wide" value="ok">Ekspor</button></div>
+</form></dialog>
+<dialog id="dlgAsk"><form method="dialog"><h2 id="askT"></h2><p id="askP"></p><div class="row"><button value="cancel" class="wide">Batal</button><button class="primary wide" value="ok" id="askOk"></button></div></form></dialog>
+<input type="file" id="file" multiple hidden accept="image/*,.zip,.cbz">
+<input type="file" id="fontfile" hidden accept=".ttf,.otf,.woff,.woff2">
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
